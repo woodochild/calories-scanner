@@ -38,11 +38,13 @@ function doPost(e) {
     var logSheet = ss.getSheetByName('Logs') || ss.insertSheet('Logs');
     var healthSheet = ss.getSheetByName('Health') || ss.insertSheet('Health');
     var favSheet = ss.getSheetByName('Favorites') || ss.insertSheet('Favorites');
+    var profileSheet = ss.getSheetByName('Profiles') || ss.insertSheet('Profiles');
 
     if (userSheet.getLastRow() === 0) userSheet.appendRow(['Username', 'PasswordHash', 'CreatedAt']);
     if (logSheet.getLastRow() === 0) logSheet.appendRow(['LogID', 'Username', 'Date', 'Time', 'MealName', 'Calories', 'Protein', 'Carbs', 'Fat', 'ItemsJSON']);
     if (healthSheet.getLastRow() === 0) healthSheet.appendRow(['Username', 'Date', 'WaterMl', 'WeightKg', 'UpdatedAt']);
     if (favSheet.getLastRow() === 0) favSheet.appendRow(['FavID', 'Username', 'Name', 'Calories', 'Protein', 'Carbs', 'Fat']);
+    if (profileSheet.getLastRow() === 0) profileSheet.appendRow(['Username', 'Gender', 'Age', 'HeightCm', 'WeightKg', 'Activity', 'GoalType', 'DailyGoal', 'ProteinGoal', 'CarbsGoal', 'FatGoal', 'UpdatedAt']);
 
     function fmtDate(val) {
       return val instanceof Date
@@ -223,6 +225,64 @@ function doPost(e) {
         }
       }
       return jsonRes({ ok: true });
+    }
+
+    if (action === 'saveProfile') {
+      var p = data.profile || {};
+      var m = data.macroGoals || {};
+      var rowVals = [
+        safeCell(authUser),
+        String(p.gender || 'male'),
+        Number(p.age) || 28,
+        Number(p.height) || 170,
+        Number(p.weight) || 65,
+        String(p.activity || '1.375'),
+        String(p.goalType || 'maintain'),
+        Math.round(Number(data.dailyGoal) || 2000),
+        Math.round(Number(m.protein) || 125),
+        Math.round(Number(m.carbs) || 225),
+        Math.round(Number(m.fat) || 67),
+        new Date().toISOString()
+      ];
+      var pRows = profileSheet.getDataRange().getValues();
+      var pUpdated = false;
+      for (var pr = 1; pr < pRows.length; pr++) {
+        if (String(pRows[pr][0]).trim().toLowerCase() === authUserLower) {
+          profileSheet.getRange(pr + 1, 1, 1, rowVals.length).setValues([rowVals]);
+          pUpdated = true;
+          break;
+        }
+      }
+      if (!pUpdated) {
+        profileSheet.appendRow(rowVals);
+      }
+      return jsonRes({ ok: true });
+    }
+
+    if (action === 'getProfile') {
+      var gpRows = profileSheet.getDataRange().getValues();
+      for (var gp = 1; gp < gpRows.length; gp++) {
+        if (String(gpRows[gp][0]).trim().toLowerCase() === authUserLower) {
+          return jsonRes({
+            ok: true,
+            profile: {
+              gender: String(gpRows[gp][1] || 'male'),
+              age: Number(gpRows[gp][2]) || 28,
+              height: Number(gpRows[gp][3]) || 170,
+              weight: Number(gpRows[gp][4]) || 65,
+              activity: String(gpRows[gp][5] || '1.375'),
+              goalType: String(gpRows[gp][6] || 'maintain'),
+              dailyGoal: Number(gpRows[gp][7]) || 2000,
+              macroGoals: {
+                protein: Number(gpRows[gp][8]) || 125,
+                carbs: Number(gpRows[gp][9]) || 225,
+                fat: Number(gpRows[gp][10]) || 67
+              }
+            }
+          });
+        }
+      }
+      return jsonRes({ ok: true, profile: null });
     }
 
     return jsonRes({ ok: false, error: '未知的操作' });

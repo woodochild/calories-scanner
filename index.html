@@ -1505,13 +1505,42 @@
       }
     }
 
-    function saveTdeeProfileToStorage(profile = state.tdeeProfile) {
+    let profileSyncTimer = null;
+
+    function syncProfileToCloud(immediate = false) {
+      if (!state.currentUser) return;
+      const runSync = () => {
+        if (!state.currentUser) return;
+        callBackendApi('saveProfile', {
+          username: state.currentUser.username,
+          profile: state.tdeeProfile,
+          dailyGoal: state.dailyGoal,
+          macroGoals: state.macroGoals,
+        }).catch((err) => console.error('Sync profile failed:', err));
+      };
+
+      if (profileSyncTimer) {
+        clearTimeout(profileSyncTimer);
+        profileSyncTimer = null;
+      }
+      if (immediate) {
+        runSync();
+      } else {
+        profileSyncTimer = setTimeout(() => {
+          profileSyncTimer = null;
+          runSync();
+        }, 900);
+      }
+    }
+
+    function saveTdeeProfileToStorage(profile = state.tdeeProfile, syncCloud = true, immediateCloud = false) {
       state.tdeeProfile = { ...DEFAULT_TDEE_PROFILE, ...profile };
       try {
         localStorage.setItem(getTdeeProfileStorageKey(), JSON.stringify(state.tdeeProfile));
       } catch (err) {
         console.error('Save TDEE profile error:', err);
       }
+      if (syncCloud) syncProfileToCloud(immediateCloud);
     }
 
     function ensureCurrentDate() {
@@ -1566,7 +1595,7 @@
       }
     }
 
-    function saveGoalToStorage(goal, macros = null) {
+    function saveGoalToStorage(goal, macros = null, syncCloud = true) {
       state.dailyGoal = goal;
       state.macroGoals = macros || deriveDefaultMacros(goal);
       try {
@@ -1577,6 +1606,7 @@
       }
       renderDashboard();
       if (state.activeTab === 'trends') renderTrendsView();
+      if (syncCloud) syncProfileToCloud(true);
     }
 
     async function syncAllFromCloud(silent = false) {
@@ -1588,10 +1618,11 @@
       const todayKey = getTodayKey();
 
       try {
-        const [logsRes, healthRes, favRes] = await Promise.all([
+        const [logsRes, healthRes, favRes, profileRes] = await Promise.all([
           callBackendApi('getLogsRange', { username: state.currentUser.username, startDate, endDate }),
           callBackendApi('getHealthRange', { username: state.currentUser.username, startDate, endDate }).catch(() => ({ ok: false })),
           callBackendApi('getFavorites', { username: state.currentUser.username }).catch(() => ({ ok: false })),
+          callBackendApi('getProfile', { username: state.currentUser.username }).catch(() => ({ ok: false })),
         ]);
 
         const grouped = {};
@@ -1641,12 +1672,38 @@
           saveFavoritesToStorage();
         }
 
+        if (profileRes.ok && profileRes.profile) {
+          const cp = profileRes.profile;
+          saveTdeeProfileToStorage(
+            {
+              gender: cp.gender,
+              age: cp.age,
+              height: cp.height,
+              weight: cp.weight,
+              activity: cp.activity,
+              goalType: cp.goalType,
+            },
+            false
+          );
+          if (cp.dailyGoal) {
+            saveGoalToStorage(cp.dailyGoal, cp.macroGoals || null, false);
+          }
+          applyTdeeProfileToInputs();
+        } else if (
+          profileRes.ok &&
+          !profileRes.profile &&
+          (localStorage.getItem(getTdeeProfileStorageKey()) || localStorage.getItem(getGoalStorageKey()))
+        ) {
+          // Migrate existing local TDEE profile / goals up to cloud on first sync
+          syncProfileToCloud(true);
+        }
+
         renderDashboard();
         renderHealthWidgets();
         renderFavoritesUI();
         renderHistoryList();
         if (state.activeTab === 'trends') renderTrendsView();
-        if (!silent) showToast('已同步最新飲食與健康紀錄！');
+        if (!silent) showToast('已同步最新飲食、身體資料與健康紀錄！');
       } catch (err) {
         console.error('Sync failed:', err);
         if (!silent) showToast(`同步失敗：${err.message}`, 'error');
@@ -3095,7 +3152,7 @@
       }
       const rounded = Math.round(val * 10) / 10;
       updateTodayHealth({ weightKg: rounded });
-      saveTdeeProfileToStorage({ ...state.tdeeProfile, weight: rounded });
+      saveTdeeProfileToStorage({ ...state.tdeeProfile, weight: rounded }, true, true);
       showToast(`⚖️ 已記錄今日體重 ${rounded} kg`);
     });
 
