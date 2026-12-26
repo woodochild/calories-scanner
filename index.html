@@ -268,7 +268,7 @@
           </div>
 
           <!-- Scanning Overlay -->
-          <div id="scanningOverlay" class="hidden absolute inset-0 bg-stone-900/55 backdrop-blur-[2px] flex flex-col items-center justify-center gap-2.5 z-10 px-4">
+          <div id="scanningOverlay" class="hidden absolute inset-0 bg-stone-900/60 backdrop-blur-[2px] flex flex-col items-center justify-center gap-2.5 z-40 px-4">
             <div class="absolute left-0 right-0 h-1 scan-laser animate-scan-line"></div>
             <div class="bg-white/95 backdrop-blur-md px-5 py-3.5 rounded-2xl shadow-xl flex items-center gap-3 max-w-full">
               <i class="fa-solid fa-circle-notch fa-spin text-emerald-600 text-lg shrink-0"></i>
@@ -743,7 +743,7 @@
 
   <!-- ==================== MODAL: MANAGE FAVORITES ==================== -->
   <div id="favoritesModal" class="hidden fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl w-full max-w-md max-h-[88vh] overflow-y-auto p-5 shadow-2xl animate-fade-in">
+    <div class="bg-white rounded-3xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 shadow-2xl animate-fade-in">
       <div class="flex items-center justify-between mb-3">
         <h3 class="text-base font-extrabold text-stone-900 flex items-center gap-2">
           <i class="fa-solid fa-star text-amber-400"></i>
@@ -754,48 +754,90 @@
         </button>
       </div>
 
-      <form id="addFavForm" class="bg-stone-50 rounded-2xl p-3.5 border border-stone-200/80 space-y-2.5 mb-4">
-        <div class="text-xs font-extrabold text-stone-800">新增常用餐點</div>
-        <div class="grid grid-cols-2 gap-2">
-          <input id="favName" type="text" required placeholder="名稱（如：無糖拿鐵）" class="rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-emerald-500" />
-          <input id="favCal" type="number" required min="0" placeholder="熱量 kcal" class="rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-emerald-500" />
+      <!-- Quick Taiwan Common Food Picker -->
+      <div class="bg-emerald-50/50 rounded-2xl p-3 border border-emerald-200/70 mb-3">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-xs font-extrabold text-emerald-900">🔍 不知道熱量？直接從常見食物挑</span>
         </div>
-        <div class="grid grid-cols-3 gap-2">
-          <input id="favPro" type="number" step="0.1" min="0" placeholder="蛋白質 g" class="rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500" />
-          <input id="favCarb" type="number" step="0.1" min="0" placeholder="碳水 g" class="rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500" />
-          <input id="favFat" type="number" step="0.1" min="0" placeholder="脂肪 g" class="rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500" />
+        <input id="favCatalogSearch" type="text" placeholder="搜尋食物，例如：拿鐵、蛋餅、雞胸、地瓜..." class="w-full rounded-xl border border-emerald-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-emerald-500 mb-2" />
+        <div id="favCatalogCats" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1.5"></div>
+        <div id="favCatalogList" class="grid grid-cols-2 gap-1.5 max-h-36 overflow-y-auto pr-0.5"></div>
+      </div>
+
+      <form id="addFavForm" class="bg-stone-50 rounded-2xl p-3.5 border border-stone-200/80 space-y-2.5 mb-4">
+        <div class="text-xs font-extrabold text-stone-800">確認內容並加入常用（也可輸入名稱點 AI 幫算）</div>
+        <div class="flex gap-1.5">
+          <input id="favName" type="text" required placeholder="食物名稱（如：無糖拿鐵大杯）" class="flex-1 min-w-0 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold outline-none focus:border-emerald-500" />
+          <button id="estimateFavBtn" type="button" class="shrink-0 px-3 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 disabled:bg-stone-300 text-white font-bold text-xs transition flex items-center gap-1" title="請 AI 自動估算此食物熱量與營養素">
+            <i class="fa-solid fa-wand-magic-sparkles text-amber-400 text-[11px]"></i>
+            <span>AI 幫算</span>
+          </button>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5">
+          <div>
+            <label class="block text-[10px] font-bold text-emerald-700 mb-0.5">熱量 *</label>
+            <input id="favCal" type="number" required min="0" placeholder="kcal" class="w-full rounded-xl border border-stone-200 bg-white px-2 py-1.5 text-xs font-bold outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-sky-700 mb-0.5">蛋白 g</label>
+            <input id="favPro" type="number" step="0.1" min="0" placeholder="0" class="w-full rounded-xl border border-stone-200 bg-white px-2 py-1.5 text-xs outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-amber-700 mb-0.5">碳水 g</label>
+            <input id="favCarb" type="number" step="0.1" min="0" placeholder="0" class="w-full rounded-xl border border-stone-200 bg-white px-2 py-1.5 text-xs outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-rose-700 mb-0.5">脂肪 g</label>
+            <input id="favFat" type="number" step="0.1" min="0" placeholder="0" class="w-full rounded-xl border border-stone-200 bg-white px-2 py-1.5 text-xs outline-none focus:border-emerald-500" />
+          </div>
         </div>
         <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition">
           + 加入常用清單
         </button>
       </form>
 
+      <div class="text-xs font-extrabold text-stone-700 mb-2">已建立的常用餐點</div>
       <div id="favoritesManageList" class="space-y-2"></div>
     </div>
   </div>
 
   <!-- ==================== MODAL: ADD MISSING ITEM / QUICK MANUAL MEAL ==================== -->
   <div id="addItemModal" class="hidden fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl w-full max-w-sm p-5 shadow-2xl animate-fade-in">
+    <div class="bg-white rounded-3xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 shadow-2xl animate-fade-in">
       <div class="flex items-center justify-between mb-3">
-        <h3 id="addItemModalTitle" class="text-base font-extrabold text-stone-900">手動新增品項</h3>
+        <h3 id="addItemModalTitle" class="text-base font-extrabold text-stone-900">手動記錄一餐</h3>
         <button id="closeAddItemModalBtn" type="button" class="w-8 h-8 rounded-full hover:bg-stone-100 text-stone-400 flex items-center justify-center">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
+
+      <!-- Quick Taiwan Common Food Picker -->
+      <div class="bg-emerald-50/50 rounded-2xl p-3 border border-emerald-200/70 mb-3.5">
+        <div class="text-xs font-extrabold text-emerald-900 mb-2">🔍 點選常見台灣食物（自動帶入熱量）</div>
+        <input id="itemCatalogSearch" type="text" placeholder="搜尋：便當、珍奶、御飯糰、蛋餅、香蕉..." class="w-full rounded-xl border border-emerald-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-emerald-500 mb-2" />
+        <div id="itemCatalogCats" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1.5"></div>
+        <div id="itemCatalogList" class="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto pr-0.5"></div>
+      </div>
+
       <form id="addItemForm" class="space-y-3">
         <div>
-          <label class="block text-xs font-bold text-stone-700 mb-1">食物名稱 *</label>
-          <input id="newItemName" type="text" required placeholder="例如：荷包蛋、無糖豆漿、香蕉" class="w-full rounded-xl border border-stone-200 bg-stone-50 focus:bg-white focus:border-emerald-500 outline-none px-3.5 py-2.5 text-sm" />
+          <label class="block text-xs font-bold text-stone-700 mb-1">食物名稱 * <span class="font-normal text-stone-400">（找不到可直接輸入點 AI 幫算）</span></label>
+          <div class="flex gap-1.5">
+            <input id="newItemName" type="text" required placeholder="例如：珍奶半糖、麥當勞大麥克、荷包蛋" class="flex-1 min-w-0 rounded-xl border border-stone-200 bg-stone-50 focus:bg-white focus:border-emerald-500 outline-none px-3.5 py-2.5 text-sm" />
+            <button id="estimateItemBtn" type="button" class="shrink-0 px-3 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 disabled:bg-stone-300 text-white font-bold text-xs transition flex items-center gap-1" title="請 AI 自動估算熱量與營養素">
+              <i class="fa-solid fa-wand-magic-sparkles text-amber-400 text-[11px]"></i>
+              <span>AI 幫算</span>
+            </button>
+          </div>
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div>
             <label class="block text-xs font-bold text-stone-700 mb-1">份量</label>
-            <input id="newItemPortion" type="text" placeholder="例如：1 顆" value="1 份" class="w-full rounded-xl border border-stone-200 bg-stone-50 focus:bg-white focus:border-emerald-500 outline-none px-3.5 py-2 text-sm" />
+            <input id="newItemPortion" type="text" placeholder="例如：1 顆、1 杯" value="1 份" class="w-full rounded-xl border border-stone-200 bg-stone-50 focus:bg-white focus:border-emerald-500 outline-none px-3.5 py-2 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-bold text-stone-700 mb-1">熱量 (kcal) *</label>
-            <input id="newItemCal" type="number" required min="0" placeholder="120" class="w-full rounded-xl border border-stone-200 bg-stone-50 focus:bg-white focus:border-emerald-500 outline-none px-3.5 py-2 text-sm" />
+            <input id="newItemCal" type="number" required min="0" placeholder="點上方或 AI 幫算" class="w-full rounded-xl border border-stone-200 bg-stone-50 focus:bg-white focus:border-emerald-500 outline-none px-3.5 py-2 text-sm font-bold" />
           </div>
         </div>
         <div class="grid grid-cols-3 gap-2">
@@ -819,7 +861,7 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: CLEAN ACCOUNT & PREFERENCES (Zero Tech Config!) ==================== -->
+  <!-- ==================== MODAL: CLEAN ACCOUNT (Zero Tech Config!) ==================== -->
   <div id="accountModal" class="hidden fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 shadow-2xl animate-fade-in">
       <div class="flex items-center justify-between mb-3">
@@ -833,7 +875,7 @@
       </div>
 
       <!-- Logged-in Status View -->
-      <div id="loggedInPanel" class="hidden mb-4 bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4">
+      <div id="loggedInPanel" class="hidden bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4">
         <div class="flex items-center justify-between gap-2 mb-3">
           <div class="flex items-center gap-2.5 min-w-0">
             <div class="w-10 h-10 rounded-full bg-emerald-600 text-white font-extrabold flex items-center justify-center text-sm shrink-0" id="loggedInAvatar">U</div>
@@ -853,7 +895,7 @@
       </div>
 
       <!-- Login / Register Form View -->
-      <div id="authFormPanel" class="mb-4">
+      <div id="authFormPanel">
         <p class="text-xs text-stone-500 mb-3 leading-relaxed">
           登入後，你的每日飲食、喝水、體重與常用餐點都會自動備份，換手機或電腦也能繼續看！
         </p>
@@ -877,30 +919,28 @@
           </button>
         </form>
       </div>
-
-      <!-- Simple Human-Friendly AI Precision Preference -->
-      <div class="border-t border-stone-200 pt-3.5">
-        <label for="modelSelect" class="block text-xs font-bold text-stone-700 mb-1.5">AI 辨識偏好</label>
-        <select id="modelSelect" class="w-full rounded-xl border border-stone-200 bg-stone-50 focus:bg-white focus:border-emerald-500 outline-none px-3 py-2 text-xs font-semibold text-stone-700">
-          <option value="gemini-3.5-flash-lite">⚡ 快速模式（推薦，幾秒內完成）</option>
-          <option value="gemini-3.8-flash">🎯 精細模式（適合菜色複雜的便當）</option>
-          <option value="gemini-helium">✨ 深度分析模式（最高準確度）</option>
-        </select>
-      </div>
     </div>
   </div>
 
   <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
   <script>
     /**
-     * 拍拍算熱量 v3.0 - Zero-Config Consumer AI Calorie & Health Tracker
-     * All AI inference and Google Sheet cloud sync run securely via the built-in Apps Script v3.0 backend.
+     * 拍拍算熱量 v3.1 - Zero-Config Consumer AI Calorie & Health Tracker
+     * Always uses fast Gemini mode via Apps Script backend, with built-in Taiwan food catalog & AI nutrition estimator.
      */
     const BACKEND_API_URL = 'https://script.google.com/macros/s/AKfycbzrsq-x8L1rPVjwcwAaxkDBGwRZFyNoWezJEI5yyj-n_1r5YwxlxcRSolljksRdaAATKw/exec';
     const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
-    const SUPPORTED_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-helium'];
     const MULTIPLIERS = [0.5, 0.75, 1, 1.5, 2];
     const WATER_GOAL_ML = 2000;
+
+    const DEFAULT_TDEE_PROFILE = {
+      gender: 'male',
+      age: 28,
+      height: 170,
+      weight: 65,
+      activity: '1.375',
+      goalType: 'maintain',
+    };
 
     const BBOX_COLORS = [
       { border: '#10B981', bg: 'rgba(16, 185, 129, 0.16)', badge: '#059669' },
@@ -918,9 +958,74 @@
       { id: 'fav_preset_4', name: '無糖高纖豆漿 (400ml)', calories: 162, protein: 13.6, carbs: 10, fat: 7.2 },
     ];
 
+    const TAIWAN_FOOD_CATEGORIES = ['全部', '☕ 飲料', '🏪 超商', '🍳 早餐', '🍱 主餐小吃', '🍎 水果點心'];
+
+    const TAIWAN_FOOD_CATALOG = [
+      // ☕ 飲料
+      { cat: '☕ 飲料', name: '冰美式咖啡 (大杯)', portion: '1 杯', calories: 15, protein: 0.5, carbs: 3, fat: 0 },
+      { cat: '☕ 飲料', name: '無糖拿鐵 (大杯)', portion: '1 杯', calories: 165, protein: 8.5, carbs: 12, fat: 9 },
+      { cat: '☕ 飲料', name: '無糖燕麥拿鐵 (大杯)', portion: '1 杯', calories: 190, protein: 3.5, carbs: 26, fat: 7.5 },
+      { cat: '☕ 飲料', name: '無糖高纖豆漿', portion: '1 瓶 (400ml)', calories: 162, protein: 13.6, carbs: 10, fat: 7.2 },
+      { cat: '☕ 飲料', name: '鮮奶茶 (微糖去冰)', portion: '1 杯 (650ml)', calories: 230, protein: 6, carbs: 34, fat: 7.5 },
+      { cat: '☕ 飲料', name: '珍珠奶茶 (半糖)', portion: '1 杯 (700ml)', calories: 520, protein: 4, carbs: 92, fat: 15 },
+      { cat: '☕ 飲料', name: '無糖綠茶 / 烏龍茶', portion: '1 杯', calories: 0, protein: 0, carbs: 0, fat: 0 },
+      { cat: '☕ 飲料', name: '高蛋白牛奶 / 乳清', portion: '1 份', calories: 150, protein: 24, carbs: 8, fat: 2.5 },
+      { cat: '☕ 飲料', name: '無加糖優酪乳', portion: '1 瓶 (206ml)', calories: 118, protein: 6.4, carbs: 13, fat: 4.5 },
+      // 🏪 超商
+      { cat: '🏪 超商', name: '超商茶葉蛋', portion: '1 顆', calories: 75, protein: 6.8, carbs: 0.8, fat: 5 },
+      { cat: '🏪 超商', name: '水煮蛋 / 溏心蛋', portion: '1 顆', calories: 72, protein: 6.5, carbs: 0.6, fat: 4.8 },
+      { cat: '🏪 超商', name: '舒肥雞胸肉', portion: '1 包 (110g)', calories: 135, protein: 25, carbs: 2, fat: 2.5 },
+      { cat: '🏪 超商', name: '鮪魚御飯糰', portion: '1 個', calories: 215, protein: 6.2, carbs: 33, fat: 6.5 },
+      { cat: '🏪 超商', name: '鮭魚御飯糰', portion: '1 個', calories: 195, protein: 5.8, carbs: 34, fat: 3.8 },
+      { cat: '🏪 超商', name: '超商烤地瓜 (中)', portion: '1 條 (150g)', calories: 185, protein: 2.5, carbs: 42, fat: 0.5 },
+      { cat: '🏪 超商', name: '和風生菜沙拉', portion: '1 盒', calories: 95, protein: 3, carbs: 12, fat: 3.5 },
+      { cat: '🏪 超商', name: '雞肉凱撒沙拉', portion: '1 盒', calories: 245, protein: 16, carbs: 14, fat: 14 },
+      { cat: '🏪 超商', name: '超商香蕉', portion: '1 根', calories: 95, protein: 1.2, carbs: 24, fat: 0.3 },
+      { cat: '🏪 超商', name: '超商義大利麵', portion: '1 盒', calories: 560, protein: 20, carbs: 72, fat: 21 },
+      { cat: '🏪 超商', name: '熱狗大亨堡', portion: '1 份', calories: 380, protein: 13, carbs: 36, fat: 20 },
+      // 🍳 早餐
+      { cat: '🍳 早餐', name: '原味蛋餅', portion: '1 份', calories: 280, protein: 10, carbs: 34, fat: 11 },
+      { cat: '🍳 早餐', name: '起司蛋餅', portion: '1 份', calories: 350, protein: 14, carbs: 35, fat: 17 },
+      { cat: '🍳 早餐', name: '鮪魚蛋餅', portion: '1 份', calories: 370, protein: 17, carbs: 35, fat: 18 },
+      { cat: '🍳 早餐', name: '荷包蛋', portion: '1 顆', calories: 105, protein: 6.5, carbs: 0.8, fat: 8.5 },
+      { cat: '🍳 早餐', name: '火腿蛋吐司', portion: '1 份', calories: 330, protein: 14, carbs: 36, fat: 14 },
+      { cat: '🍳 早餐', name: '里肌豬排蛋吐司', portion: '1 份', calories: 410, protein: 23, carbs: 37, fat: 18 },
+      { cat: '🍳 早餐', name: '總匯三明治', portion: '1 份', calories: 520, protein: 22, carbs: 48, fat: 26 },
+      { cat: '🍳 早餐', name: '蘿蔔糕 (2片)', portion: '1 份', calories: 260, protein: 4.5, carbs: 44, fat: 7 },
+      { cat: '🍳 早餐', name: '蔥抓餅加蛋', portion: '1 份', calories: 450, protein: 13, carbs: 50, fat: 22 },
+      { cat: '🍳 早餐', name: '傳統飯糰', portion: '1 顆', calories: 510, protein: 13, carbs: 68, fat: 20 },
+      { cat: '🍳 早餐', name: '原味貝果', portion: '1 顆', calories: 270, protein: 9.5, carbs: 53, fat: 1.5 },
+      { cat: '🍳 早餐', name: '大燕麥片 (乾 50g)', portion: '1 碗', calories: 190, protein: 6.8, carbs: 33, fat: 3.5 },
+      // 🍱 主餐小吃
+      { cat: '🍱 主餐小吃', name: '滷雞腿便當', portion: '1 盒', calories: 760, protein: 34, carbs: 92, fat: 28 },
+      { cat: '🍱 主餐小吃', name: '炸雞腿便當', portion: '1 盒', calories: 890, protein: 33, carbs: 98, fat: 40 },
+      { cat: '🍱 主餐小吃', name: '排骨便當', portion: '1 盒', calories: 850, protein: 30, carbs: 95, fat: 38 },
+      { cat: '🍱 主餐小吃', name: '舒肥雞胸健康餐盒', portion: '1 盒', calories: 520, protein: 38, carbs: 58, fat: 14 },
+      { cat: '🍱 主餐小吃', name: '自助餐 (半碗飯+三菜+主菜)', portion: '1 餐', calories: 560, protein: 30, carbs: 52, fat: 24 },
+      { cat: '🍱 主餐小吃', name: '白飯 (1 碗)', portion: '1 碗 (200g)', calories: 280, protein: 5, carbs: 62, fat: 0.5 },
+      { cat: '🍱 主餐小吃', name: '滷肉飯 (小碗)', portion: '1 碗', calories: 420, protein: 12, carbs: 56, fat: 16 },
+      { cat: '🍱 主餐小吃', name: '雞肉飯 (小碗)', portion: '1 碗', calories: 380, protein: 18, carbs: 54, fat: 10 },
+      { cat: '🍱 主餐小吃', name: '乾意麵 / 陽春乾麵', portion: '1 碗', calories: 440, protein: 13, carbs: 64, fat: 14 },
+      { cat: '🍱 主餐小吃', name: '紅燒牛肉麵', portion: '1 碗', calories: 680, protein: 32, carbs: 82, fat: 24 },
+      { cat: '🍱 主餐小吃', name: '高麗菜水餃 (10顆)', portion: '10 顆', calories: 520, protein: 20, carbs: 64, fat: 20 },
+      { cat: '🍱 主餐小吃', name: '鍋貼 (10顆)', portion: '10 顆', calories: 680, protein: 21, carbs: 72, fat: 34 },
+      { cat: '🍱 主餐小吃', name: '燙青菜 (不淋肉燥)', portion: '1 盤', calories: 55, protein: 2.5, carbs: 6, fat: 2 },
+      { cat: '🍱 主餐小吃', name: '滷味拼盤 (豆腐+青菜+肉片)', portion: '1 份', calories: 360, protein: 26, carbs: 24, fat: 16 },
+      { cat: '🍱 主餐小吃', name: '鹽酥雞 (小份)', portion: '1 份', calories: 460, protein: 26, carbs: 24, fat: 29 },
+      { cat: '🍱 主餐小吃', name: '麥當勞大麥克 (單點)', portion: '1 個', calories: 550, protein: 25, carbs: 45, fat: 30 },
+      // 🍎 水果點心
+      { cat: '🍎 水果點心', name: '蘋果 (中顆)', portion: '1 顆', calories: 85, protein: 0.4, carbs: 22, fat: 0.2 },
+      { cat: '🍎 水果點心', name: '芭樂 (半顆)', portion: '0.5 顆', calories: 65, protein: 1.5, carbs: 15, fat: 0.3 },
+      { cat: '🍎 水果點心', name: '奇異果', portion: '1 顆', calories: 50, protein: 0.9, carbs: 12, fat: 0.4 },
+      { cat: '🍎 水果點心', name: '無糖希臘優格', portion: '1 碗 (150g)', calories: 115, protein: 14, carbs: 6, fat: 3.8 },
+      { cat: '🍎 水果點心', name: '無調味綜合堅果', portion: '1 小包 (25g)', calories: 155, protein: 5, carbs: 5, fat: 13.5 },
+      { cat: '🍎 水果點心', name: '全麥吐司', portion: '1 片', calories: 115, protein: 4.5, carbs: 20, fat: 1.8 },
+      { cat: '🍎 水果點心', name: '雞蛋糕 (4個)', portion: '1 份', calories: 240, protein: 6.5, carbs: 36, fat: 7.5 },
+      { cat: '🍎 水果點心', name: '統一布丁', portion: '1 個', calories: 110, protein: 2.1, carbs: 19, fat: 2.8 },
+    ];
+
     // ==================== APPLICATION STATE ====================
     let state = {
-      model: DEFAULT_GEMINI_MODEL,
       currentUser: null,
       authMode: 'login',
       scanMode: 'food',           // 'food' | 'label'
@@ -935,6 +1040,7 @@
       currentAnalysis: null,
       dailyGoal: 2000,
       macroGoals: { protein: 125, carbs: 225, fat: 67 },
+      tdeeProfile: { ...DEFAULT_TDEE_PROFILE },
       todayLogs: [],
       todayHealth: { waterMl: 0, weightKg: null },
       favorites: [],
@@ -1088,6 +1194,14 @@
       addItemSubmitBtn: document.getElementById('addItemSubmitBtn'),
       closeAddItemModalBtn: document.getElementById('closeAddItemModalBtn'),
       addItemForm: document.getElementById('addItemForm'),
+      itemCatalogSearch: document.getElementById('itemCatalogSearch'),
+      itemCatalogCats: document.getElementById('itemCatalogCats'),
+      itemCatalogList: document.getElementById('itemCatalogList'),
+      estimateItemBtn: document.getElementById('estimateItemBtn'),
+      favCatalogSearch: document.getElementById('favCatalogSearch'),
+      favCatalogCats: document.getElementById('favCatalogCats'),
+      favCatalogList: document.getElementById('favCatalogList'),
+      estimateFavBtn: document.getElementById('estimateFavBtn'),
 
       openAccountBtn: document.getElementById('openAccountBtn'),
       accountIcon: document.getElementById('accountIcon'),
@@ -1107,7 +1221,6 @@
       authPassword: document.getElementById('authPassword'),
       authSubmitBtn: document.getElementById('authSubmitBtn'),
       authSubmitText: document.getElementById('authSubmitText'),
-      modelSelect: document.getElementById('modelSelect'),
     };
 
     // ==================== CORE UTILITIES ====================
@@ -1214,6 +1327,10 @@
       return `snapcal_macro_goals_${getUserScope()}`;
     }
 
+    function getTdeeProfileStorageKey() {
+      return `snapcal_tdee_profile_${getUserScope()}`;
+    }
+
     // ==================== AUTH & BACKEND API HELPERS ====================
 
     // Pure-JS FIPS 180-4 SHA-256 fallback so file:// and https:// always produce identical password hashes
@@ -1283,13 +1400,20 @@
     }
 
     async function callBackendApi(action, payload = {}, options = {}) {
-      const isPublicAction = action === 'register' || action === 'login' || action === 'analyzeFood' || action === 'recommendMeal';
+      const isPublicAction =
+        action === 'register' ||
+        action === 'login' ||
+        action === 'analyzeFood' ||
+        action === 'recommendMeal' ||
+        action === 'estimateFood';
       const authPayload =
         !isPublicAction && state.currentUser && !payload.passwordHash
           ? { passwordHash: state.currentUser.passwordHash || '' }
           : {};
 
-      const timeoutMs = options.timeoutMs || (action === 'analyzeFood' || action === 'recommendMeal' ? 22000 : 15000);
+      const timeoutMs =
+        options.timeoutMs ||
+        (action === 'analyzeFood' || action === 'recommendMeal' || action === 'estimateFood' ? 22000 : 15000);
       const controller = new AbortController();
       let timedOut = false;
       const timerId = setTimeout(() => {
@@ -1341,11 +1465,8 @@
 
     function loadStorage() {
       try {
-        const savedModel = localStorage.getItem('snapcal_model') || DEFAULT_GEMINI_MODEL;
         const savedUser = localStorage.getItem('snapcal_current_user');
-
         state.currentUser = savedUser ? JSON.parse(savedUser) : null;
-        state.model = SUPPORTED_MODELS.includes(savedModel) ? savedModel : DEFAULT_GEMINI_MODEL;
 
         const savedGoal = localStorage.getItem(getGoalStorageKey()) ?? localStorage.getItem('snapcal_daily_goal');
         state.dailyGoal = savedGoal && !isNaN(Number(savedGoal)) ? Number(savedGoal) : 2000;
@@ -1355,6 +1476,13 @@
           state.macroGoals = JSON.parse(savedMacroGoals);
         } else {
           state.macroGoals = deriveDefaultMacros(state.dailyGoal);
+        }
+
+        const savedTdee = localStorage.getItem(getTdeeProfileStorageKey()) ?? localStorage.getItem('snapcal_tdee_profile');
+        if (savedTdee) {
+          state.tdeeProfile = { ...DEFAULT_TDEE_PROFILE, ...JSON.parse(savedTdee) };
+        } else {
+          state.tdeeProfile = { ...DEFAULT_TDEE_PROFILE };
         }
 
         const todayKey = getTodayKey();
@@ -1373,6 +1501,16 @@
         state.todayLogs = [];
         state.todayHealth = { waterMl: 0, weightKg: null };
         state.favorites = [...DEFAULT_FAVORITES];
+        state.tdeeProfile = { ...DEFAULT_TDEE_PROFILE };
+      }
+    }
+
+    function saveTdeeProfileToStorage(profile = state.tdeeProfile) {
+      state.tdeeProfile = { ...DEFAULT_TDEE_PROFILE, ...profile };
+      try {
+        localStorage.setItem(getTdeeProfileStorageKey(), JSON.stringify(state.tdeeProfile));
+      } catch (err) {
+        console.error('Save TDEE profile error:', err);
       }
     }
 
@@ -1806,7 +1944,7 @@
     let activeScanController = null;
     let activeScanTimerInterval = null;
 
-    function stopScanningUI() {
+    function stopScanningUI(restoreExistingAnnotations = false) {
       if (activeScanTimerInterval) {
         clearInterval(activeScanTimerInterval);
         activeScanTimerInterval = null;
@@ -1815,6 +1953,9 @@
       el.scanningOverlay.classList.add('hidden');
       el.analyzeBtn.disabled = false;
       el.clearPhotoBtn.classList.remove('hidden');
+      if (restoreExistingAnnotations && state.currentAnalysis) {
+        renderBoundingBoxes();
+      }
     }
 
     el.cancelScanBtn.addEventListener('click', () => {
@@ -1836,6 +1977,10 @@
       activeScanController = new AbortController();
       const signal = activeScanController.signal;
 
+      // Clear previous callout labels & leader lines so re-scanning never overlaps the loading overlay
+      clearAnnotationStage();
+      el.toggleBboxBtn.classList.add('hidden');
+
       const startedAt = Date.now();
       el.scanningTimer.textContent = '已等待 0 秒';
       if (activeScanTimerInterval) clearInterval(activeScanTimerInterval);
@@ -1848,59 +1993,32 @@
       el.analyzeBtn.disabled = true;
       el.clearPhotoBtn.classList.add('hidden');
 
-      const requestWithModel = (modelName, timeoutMs) =>
-        callBackendApi(
+      try {
+        const res = await callBackendApi(
           'analyzeFood',
           {
             imageBase64: state.compressedBase64,
             scanMode: state.scanMode,
             notes,
-            model: modelName,
+            model: DEFAULT_GEMINI_MODEL,
           },
-          { timeoutMs, signal }
+          { timeoutMs: 25000, signal }
         );
-
-      try {
-        let res;
-        let usedFallback = false;
-        const preferredModel = state.model;
-        try {
-          const firstTimeout = preferredModel === DEFAULT_GEMINI_MODEL ? 25000 : 14000;
-          res = await requestWithModel(preferredModel, firstTimeout);
-        } catch (firstErr) {
-          if (firstErr && firstErr.isCanceled) throw firstErr;
-          if (preferredModel !== DEFAULT_GEMINI_MODEL) {
-            el.scanningSub.textContent = '進階模型較忙，自動切換為快速模式...';
-            res = await requestWithModel(DEFAULT_GEMINI_MODEL, 22000);
-            usedFallback = true;
-          } else {
-            throw firstErr;
-          }
-        }
 
         const parsed = res.result;
         if (!parsed || !Array.isArray(parsed.items)) {
           throw new Error('AI 回傳格式異常，請再試一次');
         }
         applyParsedAnalysis(parsed);
-        showToast(
-          usedFallback
-            ? '已自動切換快速模式完成辨識！'
-            : isLabelMode
-              ? '營養標示讀取完成！'
-              : 'AI 辨識完成，可以微調份量再記錄喔'
-        );
+        showToast(isLabelMode ? '營養標示讀取完成！' : 'AI 辨識完成，可以微調份量再記錄喔');
       } catch (err) {
         console.error('AI analysis error:', err);
-        stopScanningUI();
+        stopScanningUI(true);
         if (err && err.isCanceled) {
           showToast('已取消辨識', 'info');
         } else {
           showToast(`辨識失敗：${err.message}`, 'error');
         }
-      } finally {
-        el.scanningSub.textContent =
-          state.scanMode === 'label' ? '解析每一份量與整包營養數值' : '標出食物位置並估算熱量與營養素';
       }
     }
 
@@ -1921,15 +2039,16 @@
           multiplier: 1,
         })),
       };
+      state.highlightedItemId = null;
       state.showBboxes = true;
       el.resultBadge.innerHTML = state.scanMode === 'label'
         ? '<i class="fa-solid fa-barcode"></i> 營養標示讀取完成'
         : '<i class="fa-solid fa-check-circle"></i> AI 辨識完成';
 
+      stopScanningUI(false);
       renderAnalysisResult();
       el.resultSection.classList.remove('hidden');
       el.resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      stopScanningUI();
     }
 
     async function recommendNextMeal() {
@@ -1942,24 +2061,11 @@
       el.recommendBtnText.textContent = 'AI 營養師正在幫你想菜單...';
 
       try {
-        let res;
-        try {
-          res = await callBackendApi(
-            'recommendMeal',
-            { remCal, remPro, venue, model: state.model },
-            { timeoutMs: state.model === DEFAULT_GEMINI_MODEL ? 20000 : 12000 }
-          );
-        } catch (firstErr) {
-          if (state.model !== DEFAULT_GEMINI_MODEL) {
-            res = await callBackendApi(
-              'recommendMeal',
-              { remCal, remPro, venue, model: DEFAULT_GEMINI_MODEL },
-              { timeoutMs: 20000 }
-            );
-          } else {
-            throw firstErr;
-          }
-        }
+        const res = await callBackendApi(
+          'recommendMeal',
+          { remCal, remPro, venue, model: DEFAULT_GEMINI_MODEL },
+          { timeoutMs: 20000 }
+        );
         renderRecommendations(res.options || []);
       } catch (err) {
         showToast(`暫時無法連線 AI，先提供精選搭配參考`, 'info');
@@ -1967,6 +2073,46 @@
       } finally {
         el.getAiRecommendBtn.disabled = false;
         el.recommendBtnText.textContent = '換一批推薦搭配';
+      }
+    }
+
+    async function estimateFoodWithAI(name, portion, buttonEl) {
+      const trimmedName = String(name || '').trim();
+      if (!trimmedName) {
+        showToast('請先輸入食物名稱（例如：珍奶半糖、大麥克）', 'error');
+        return null;
+      }
+
+      const origHtml = buttonEl.innerHTML;
+      buttonEl.disabled = true;
+      buttonEl.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin text-[11px]"></i><span>估算中</span>';
+
+      try {
+        const res = await callBackendApi(
+          'estimateFood',
+          { name: trimmedName, portion: portion || '1 份' },
+          { timeoutMs: 18000 }
+        );
+        if (!res.item) throw new Error('AI 未回傳估算數值');
+        return {
+          name: res.item.name || trimmedName,
+          portion: res.item.portion || portion || '1 份',
+          calories: Math.max(0, Math.round(Number(res.item.calories) || 0)),
+          protein: Math.max(0, Math.round((Number(res.item.protein) || 0) * 10) / 10),
+          carbs: Math.max(0, Math.round((Number(res.item.carbs) || 0) * 10) / 10),
+          fat: Math.max(0, Math.round((Number(res.item.fat) || 0) * 10) / 10),
+        };
+      } catch (err) {
+        const msg = String(err.message || '');
+        if (msg.includes('未知的操作')) {
+          showToast('AI 文字估算需更新 Apps Script 至 v3.1，目前可先點上方常見食物！', 'info');
+        } else {
+          showToast(`AI 估算失敗：${msg}`, 'error');
+        }
+        return null;
+      } finally {
+        buttonEl.disabled = false;
+        buttonEl.innerHTML = origHtml;
       }
     }
 
@@ -2583,13 +2729,33 @@
 
     // ==================== TDEE CALCULATOR LOGIC ====================
 
-    function calculateTdeePreview() {
-      const gender = el.tdeeGender.value;
-      const age = Number(el.tdeeAge.value) || 28;
-      const height = Number(el.tdeeHeight.value) || 170;
-      const weight = Number(el.tdeeWeight.value) || 65;
-      const activity = Number(el.tdeeActivity.value) || 1.375;
-      const goalType = el.tdeeGoalType.value;
+    function applyTdeeProfileToInputs() {
+      const p = state.tdeeProfile || DEFAULT_TDEE_PROFILE;
+      el.tdeeGender.value = p.gender || 'male';
+      el.tdeeAge.value = p.age ?? 28;
+      el.tdeeHeight.value = p.height ?? 170;
+      el.tdeeWeight.value = p.weight ?? 65;
+      el.tdeeActivity.value = String(p.activity || '1.375');
+      el.tdeeGoalType.value = p.goalType || 'maintain';
+    }
+
+    function readTdeeProfileFromInputs() {
+      return {
+        gender: el.tdeeGender.value || 'male',
+        age: Math.max(12, Math.min(100, Number(el.tdeeAge.value) || 28)),
+        height: Math.max(100, Math.min(230, Number(el.tdeeHeight.value) || 170)),
+        weight: Math.max(25, Math.min(250, Number(el.tdeeWeight.value) || 65)),
+        activity: String(el.tdeeActivity.value || '1.375'),
+        goalType: el.tdeeGoalType.value || 'maintain',
+      };
+    }
+
+    function calculateTdeePreview(persist = false) {
+      const profile = readTdeeProfileFromInputs();
+      if (persist) saveTdeeProfileToStorage(profile);
+
+      const { gender, age, height, weight, goalType } = profile;
+      const activity = Number(profile.activity) || 1.375;
 
       const bmr = Math.round(10 * weight + 6.25 * height - 5 * age + (gender === 'male' ? 5 : -161));
       const tdee = Math.round(bmr * activity);
@@ -2615,13 +2781,77 @@
       el.calcTargetCarb.textContent = targetCarb;
       el.calcTargetFat.textContent = targetFat;
 
-      return { targetCal, targetPro, targetCarb, targetFat };
+      return { targetCal, targetPro, targetCarb, targetFat, profile };
+    }
+
+    // ==================== TAIWAN COMMON FOOD PICKER ====================
+
+    function createFoodCatalogPicker({ searchEl, catsEl, listEl, onSelect }) {
+      let activeCat = '全部';
+
+      function renderCats() {
+        catsEl.innerHTML = '';
+        TAIWAN_FOOD_CATEGORIES.forEach((cat) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isActive = cat === activeCat;
+          btn.className = isActive
+            ? 'shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-600 text-white shadow-sm transition'
+            : 'shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white text-stone-600 border border-stone-200 hover:border-emerald-400 transition';
+          btn.textContent = cat;
+          btn.addEventListener('click', () => {
+            activeCat = cat;
+            renderCats();
+            renderList();
+          });
+          catsEl.appendChild(btn);
+        });
+      }
+
+      function renderList() {
+        const kw = (searchEl.value || '').trim().toLowerCase();
+        const filtered = TAIWAN_FOOD_CATALOG.filter((item) => {
+          const matchCat = activeCat === '全部' || item.cat === activeCat;
+          const matchKw = !kw || item.name.toLowerCase().includes(kw) || item.cat.toLowerCase().includes(kw);
+          return matchCat && matchKw;
+        });
+
+        listEl.innerHTML = '';
+        if (filtered.length === 0) {
+          listEl.innerHTML = `<div class="col-span-2 text-center py-3 text-[11px] text-stone-500">找不到符合項目，可以直接在下方輸入名稱點「✨ AI 幫算」喔！</div>`;
+          return;
+        }
+
+        filtered.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'text-left bg-white hover:bg-emerald-50 active:scale-[0.98] rounded-xl px-2.5 py-2 border border-stone-200/80 hover:border-emerald-400 transition';
+          btn.innerHTML = `
+            <div class="text-[11px] font-bold text-stone-800 truncate">${escapeHtml(item.name)}</div>
+            <div class="text-[10px] font-semibold text-emerald-700 mt-0.5">${item.calories} kcal · 蛋${item.protein}g</div>
+          `;
+          btn.addEventListener('click', () => onSelect(item));
+          listEl.appendChild(btn);
+        });
+      }
+
+      searchEl.addEventListener('input', renderList);
+      renderCats();
+      renderList();
+
+      return {
+        reset() {
+          activeCat = '全部';
+          searchEl.value = '';
+          renderCats();
+          renderList();
+        },
+      };
     }
 
     // ==================== UI STATUS & NAVIGATION ====================
 
     function updateAccountUI() {
-      el.modelSelect.value = state.model;
       if (state.currentUser) {
         el.accountBtnText.textContent = state.currentUser.username;
         el.accountIcon.className = 'fa-solid fa-cloud text-[11px] text-emerald-600';
@@ -2676,6 +2906,7 @@
       state.addItemMode = mode;
       el.addItemForm.reset();
       document.getElementById('newItemPortion').value = '1 份';
+      if (itemCatalogPicker) itemCatalogPicker.reset();
       if (mode === 'directLog') {
         el.addItemModalTitle.textContent = '手動記錄一餐';
         el.addItemSubmitBtn.textContent = '直接記到今天飲食';
@@ -2684,7 +2915,6 @@
         el.addItemSubmitBtn.textContent = '加入本餐清單';
       }
       el.addItemModal.classList.remove('hidden');
-      setTimeout(() => document.getElementById('newItemName').focus(), 60);
     }
 
     function switchTab(tab) {
@@ -2865,6 +3095,7 @@
       }
       const rounded = Math.round(val * 10) / 10;
       updateTodayHealth({ weightKg: rounded });
+      saveTdeeProfileToStorage({ ...state.tdeeProfile, weight: rounded });
       showToast(`⚖️ 已記錄今日體重 ${rounded} kg`);
     });
 
@@ -2904,14 +3135,14 @@
       }
     });
 
-    // Goal & TDEE Modal
+    // Goal & TDEE Modal (Restores & persists all TDEE inputs)
     el.editGoalBtn.addEventListener('click', () => {
       el.goalInput.value = state.dailyGoal;
       el.goalProteinInput.value = state.macroGoals.protein;
       el.goalCarbsInput.value = state.macroGoals.carbs;
       el.goalFatInput.value = state.macroGoals.fat;
-      if (state.todayHealth.weightKg) el.tdeeWeight.value = state.todayHealth.weightKg;
-      calculateTdeePreview();
+      applyTdeeProfileToInputs();
+      calculateTdeePreview(false);
       el.goalModal.classList.remove('hidden');
     });
     el.closeGoalModalBtn.addEventListener('click', () => el.goalModal.classList.add('hidden'));
@@ -2928,12 +3159,13 @@
       el.manualGoalPanel.classList.add('hidden');
       el.goalTabTdee.className = 'py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-700 shadow-sm transition';
       el.goalTabManual.className = 'py-1.5 rounded-lg text-xs font-semibold text-stone-500 hover:text-stone-800 transition';
-      calculateTdeePreview();
+      applyTdeeProfileToInputs();
+      calculateTdeePreview(false);
     });
 
     [el.tdeeGender, el.tdeeAge, el.tdeeHeight, el.tdeeWeight, el.tdeeActivity, el.tdeeGoalType].forEach((input) => {
-      input.addEventListener('input', calculateTdeePreview);
-      input.addEventListener('change', calculateTdeePreview);
+      input.addEventListener('input', () => calculateTdeePreview(true));
+      input.addEventListener('change', () => calculateTdeePreview(true));
     });
 
     document.querySelectorAll('.preset-goal').forEach((btn) => {
@@ -2964,14 +3196,75 @@
     });
 
     el.applyTdeeBtn.addEventListener('click', () => {
-      const res = calculateTdeePreview();
+      const res = calculateTdeePreview(true);
       saveGoalToStorage(res.targetCal, { protein: res.targetPro, carbs: res.targetCarb, fat: res.targetFat });
       el.goalModal.classList.add('hidden');
-      showToast(`已套用 TDEE 建議目標：${res.targetCal} kcal！`);
+      showToast(`已儲存身體資料並套用目標：${res.targetCal} kcal！`);
+    });
+
+    // Food Catalog Pickers (Favorites Modal & Manual Meal Modal)
+    const favCatalogPicker = createFoodCatalogPicker({
+      searchEl: el.favCatalogSearch,
+      catsEl: el.favCatalogCats,
+      listEl: el.favCatalogList,
+      onSelect(item) {
+        document.getElementById('favName').value = item.name;
+        document.getElementById('favCal').value = item.calories;
+        document.getElementById('favPro').value = item.protein;
+        document.getElementById('favCarb').value = item.carbs;
+        document.getElementById('favFat').value = item.fat;
+        showToast(`已帶入「${item.name}」(${item.calories} kcal)，可直接加入常用！`);
+      },
+    });
+
+    const itemCatalogPicker = createFoodCatalogPicker({
+      searchEl: el.itemCatalogSearch,
+      catsEl: el.itemCatalogCats,
+      listEl: el.itemCatalogList,
+      onSelect(item) {
+        document.getElementById('newItemName').value = item.name;
+        document.getElementById('newItemPortion').value = item.portion || '1 份';
+        document.getElementById('newItemCal').value = item.calories;
+        document.getElementById('newItemProtein').value = item.protein;
+        document.getElementById('newItemCarbs').value = item.carbs;
+        document.getElementById('newItemFat').value = item.fat;
+        showToast(`已帶入「${item.name}」(${item.calories} kcal)`);
+      },
+    });
+
+    // AI Calorie Estimators for Custom Food Names
+    el.estimateFavBtn.addEventListener('click', async () => {
+      const nameInput = document.getElementById('favName');
+      const est = await estimateFoodWithAI(nameInput.value, '1 份', el.estimateFavBtn);
+      if (!est) return;
+      nameInput.value = est.name;
+      document.getElementById('favCal').value = est.calories;
+      document.getElementById('favPro').value = est.protein;
+      document.getElementById('favCarb').value = est.carbs;
+      document.getElementById('favFat').value = est.fat;
+      showToast(`AI 已估算「${est.name}」約 ${est.calories} kcal！`);
+    });
+
+    el.estimateItemBtn.addEventListener('click', async () => {
+      const nameInput = document.getElementById('newItemName');
+      const portionInput = document.getElementById('newItemPortion');
+      const est = await estimateFoodWithAI(nameInput.value, portionInput.value, el.estimateItemBtn);
+      if (!est) return;
+      nameInput.value = est.name;
+      portionInput.value = est.portion;
+      document.getElementById('newItemCal').value = est.calories;
+      document.getElementById('newItemProtein').value = est.protein;
+      document.getElementById('newItemCarbs').value = est.carbs;
+      document.getElementById('newItemFat').value = est.fat;
+      showToast(`AI 已估算「${est.name}」約 ${est.calories} kcal！`);
     });
 
     // Favorites Modal
-    el.openManageFavBtn.addEventListener('click', () => { renderFavoritesUI(); el.favoritesModal.classList.remove('hidden'); });
+    el.openManageFavBtn.addEventListener('click', () => {
+      favCatalogPicker.reset();
+      renderFavoritesUI();
+      el.favoritesModal.classList.remove('hidden');
+    });
     el.closeFavModalBtn.addEventListener('click', () => el.favoritesModal.classList.add('hidden'));
     el.favoritesModal.addEventListener('click', (e) => { if (e.target === el.favoritesModal) el.favoritesModal.classList.add('hidden'); });
 
@@ -3066,15 +3359,6 @@
     el.accountModal.addEventListener('click', (e) => { if (e.target === el.accountModal) el.accountModal.classList.add('hidden'); });
     el.authTabLogin.addEventListener('click', () => setAuthMode('login'));
     el.authTabRegister.addEventListener('click', () => setAuthMode('register'));
-
-    el.modelSelect.addEventListener('change', () => {
-      const nextModel = el.modelSelect.value;
-      if (SUPPORTED_MODELS.includes(nextModel)) {
-        state.model = nextModel;
-        localStorage.setItem('snapcal_model', nextModel);
-        showToast('已更新 AI 辨識偏好');
-      }
-    });
 
     el.authForm.addEventListener('submit', async (e) => {
       e.preventDefault();

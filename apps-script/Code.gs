@@ -28,6 +28,9 @@ function doPost(e) {
     if (action === 'recommendMeal') {
       return handleRecommendMeal(data);
     }
+    if (action === 'estimateFood') {
+      return handleEstimateFood(data);
+    }
 
     // ==================== GOOGLE SHEET DATA ENDPOINTS ====================
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -387,6 +390,44 @@ function handleRecommendMeal(data) {
 
   var parsed = callGeminiServer(data.model, payload);
   return jsonRes({ ok: true, options: (parsed && parsed.options) || [] });
+}
+
+function handleEstimateFood(data) {
+  var name = String(data.name || '').trim().slice(0, 100);
+  var portion = String(data.portion || '1 份').trim().slice(0, 40);
+  if (!name) {
+    return jsonRes({ ok: false, error: '請先輸入食物名稱' });
+  }
+
+  var prompt = '你是一位熟悉台灣外食、超商、手搖飲、早餐店與餐廳料理的營養師。\n' +
+    '請估算「' + name + '」（份量：' + portion + '）的合理熱量 (kcal)、蛋白質 (g)、碳水化合物 (g)、脂肪 (g)，並給出更清楚的標準份量描述。\n' +
+    '請直接以繁體中文回覆結構化 JSON。';
+
+  var payload = {
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    generationConfig: {
+      responseMimeType: 'application/json',
+      responseSchema: {
+        type: 'OBJECT',
+        properties: {
+          name: { type: 'STRING', description: '食物名稱' },
+          portion: { type: 'STRING', description: '份量描述，例如 1 碗、1 杯(500ml)' },
+          calories: { type: 'NUMBER' },
+          protein: { type: 'NUMBER' },
+          carbs: { type: 'NUMBER' },
+          fat: { type: 'NUMBER' }
+        },
+        required: ['name', 'portion', 'calories', 'protein', 'carbs', 'fat']
+      }
+    }
+  };
+
+  var parsed = callGeminiServer(DEFAULT_MODEL, payload);
+  return jsonRes({ ok: true, item: parsed });
+}
+
+function authorizeExternal() {
+  UrlFetchApp.fetch('https://www.google.com', { muteHttpExceptions: true });
 }
 
 function jsonRes(obj) {
